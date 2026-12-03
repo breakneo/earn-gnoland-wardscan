@@ -1,0 +1,8 @@
+use = [
+    "./p/wardguard",
+    "./r/wardscan",
+    "./r/wardbench/impersonate",
+    "./r/wardbench/unsafe_escape",
+    "./r/wardbench/render_xss",
+    "./r/wardbench/open_iface",
+]

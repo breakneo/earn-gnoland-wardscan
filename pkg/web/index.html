@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WardScan — Gno 1.0 Security Static Analyzer &amp; Audit Workbench</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f172a;
+    --panel-2: #111c33;
+    --border: #1e293b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #0284c7;
+    --green: #10b981;
+    --yellow: #eab308;
+    --orange: #f97316;
+    --red: #ef4444;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top right, #0c1d3d 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, #0ea5e9, #10b981);
+    display: grid; place-items: center; font-family: var(--mono); font-weight: 800; color: #04101f;
+    box-shadow: 0 0 24px rgba(14,165,233,0.3);
+  }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+  .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+  .chip-link {
+    text-decoration: none; color: var(--accent); background: rgba(56,189,248,0.08);
+    border: 1px solid rgba(56,189,248,0.25); border-radius: 999px;
+    padding: 6px 12px; font-size: 12px; font-family: var(--mono);
+  }
+  .chip-link:hover { background: rgba(56,189,248,0.16); }
+
+  .card {
+    background: rgba(15, 23, 42, 0.88); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 20px; margin-bottom: 18px;
+    backdrop-filter: blur(8px);
+  }
+  .scan-form { display: grid; grid-template-columns: 1fr 260px auto; gap: 10px; }
+  @media (max-width: 820px) { .scan-form { grid-template-columns: 1fr; } }
+  input {
+    width: 100%; background: #080f1f; color: var(--text);
+    border: 1px solid #293855; border-radius: 10px;
+    padding: 11px 13px; font-family: var(--mono); font-size: 13px;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+  button.primary {
+    background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff;
+    border: 0; border-radius: 10px; padding: 11px 20px; font-weight: 700;
+    cursor: pointer; font-size: 13px; white-space: nowrap;
+  }
+  button.primary:hover { filter: brightness(1.08); }
+  button.primary:disabled { opacity: 0.55; cursor: wait; }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  .preset-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
+  .preset-btn {
+    background: #0b1326; color: var(--text); border: 1px solid #253452;
+    border-radius: 8px; padding: 6px 10px; font-size: 12px; font-family: var(--mono);
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .preset-btn:hover { border-color: var(--accent); background: #10203e; }
+  .preset-btn.safe { border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
+  .preset-btn.vuln { border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+
+  .grid-top { display: grid; grid-template-columns: 270px 1fr; gap: 18px; }
+  @media (max-width: 860px) { .grid-top { grid-template-columns: 1fr; } }
+
+  .score-box { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .ring-wrap { position: relative; width: 148px; height: 148px; }
+  .ring-center {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-family: var(--mono);
+  }
+  .grade-big { font-size: 36px; font-weight: 800; line-height: 1; }
+  .score-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .badge-preview { margin-top: 12px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 640px) { .meta-grid { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: #080f1f; border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; text-align: center;
+  }
+  .stat-n { font-family: var(--mono); font-size: 24px; font-weight: 800; }
+  .stat-l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .c-crit { color: var(--red); }
+  .c-high { color: var(--orange); }
+  .c-med { color: var(--yellow); }
+  .c-low { color: var(--accent); }
+  .c-ok { color: var(--green); }
+
+  .kv { font-family: var(--mono); font-size: 12px; color: var(--muted); display: grid; gap: 6px; }
+  .kv strong { color: var(--text); }
+  .kv code { color: #93c5fd; word-break: break-all; }
+
+  .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 14px; padding-bottom: 10px; flex-wrap: wrap; }
+  .tab {
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .tab.active { background: #132240; border-color: #294473; color: #fff; }
+
+  .finding {
+    background: #080f1f; border: 1px solid var(--border); border-left: 4px solid var(--accent);
+    border-radius: 10px; padding: 14px 16px; margin-bottom: 12px;
+  }
+  .finding.CRITICAL { border-left-color: var(--red); }
+  .finding.HIGH { border-left-color: var(--orange); }
+  .finding.MEDIUM { border-left-color: var(--yellow); }
+  .finding.LOW { border-left-color: var(--accent); }
+  .f-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .pill {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .pill.CRITICAL { background: rgba(239,68,68,0.18); color: #fca5a5; }
+  .pill.HIGH { background: rgba(249,115,22,0.18); color: #fdba74; }
+  .pill.MEDIUM { background: rgba(234,179,8,0.18); color: #fde047; }
+  .pill.LOW { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+  .f-loc { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: auto; }
+  .f-msg { font-size: 13px; margin: 6px 0; }
+  .f-code {
+    background: #040812; border: 1px solid #1b2842; border-radius: 8px;
+    padding: 8px 10px; font-family: var(--mono); font-size: 12px; color: #f8fafc;
+    overflow-x: auto; margin: 8px 0;
+  }
+  .f-fix { font-size: 12px; color: #86efac; }
+
+  pre.code-block {
+    background: #040812; border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; overflow-x: auto; font-family: var(--mono); font-size: 12px;
+    margin: 0; white-space: pre-wrap; word-break: break-word;
+  }
+  .src-line { display: flex; gap: 12px; padding: 1px 6px; border-radius: 4px; }
+  .src-line.hit { background: rgba(239,68,68,0.18); border-left: 3px solid var(--red); }
+  .ln { color: #64748b; min-width: 34px; text-align: right; user-select: none; }
+  .status-bar { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .err-box {
+    background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.4);
+    color: #fecaca; padding: 12px 14px; border-radius: 10px; font-family: var(--mono); font-size: 13px;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">WS</div>
+      <div>
+        <h1>WardScan Security Workbench</h1>
+        <p class="subtitle">Deterministic Gno 1.0 AST Static Analyzer &middot; Onyx Testnet (<code>onyx-1</code>) Live RPC Scanner &amp; On-Chain Registry</p>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a class="chip-link" id="registryLink" href="https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan" target="_blank" rel="noopener">On-Chain Registry &nearr;</a>
+      <a class="chip-link" href="/api/rules" target="_blank" rel="noopener">12 Rules JSON</a>
+    </div>
+  </header>
+
+  <section class="card">
+    <form class="scan-form" id="scanForm">
+      <input id="pkgInput" type="text" placeholder="gno.land/r/... or local path (e.g. contracts/r/wardscan)" value="gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan" required>
+      <input id="rpcInput" type="text" placeholder="Onyx RPC URL" value="https://rpc.onyx.testnets.gno.land">
+      <button class="primary" id="scanBtn" type="submit">Scan Target</button>
+    </form>
+    <div class="presets">
+      <span class="preset-label">Live Onyx Presets:</span>
+      <button type="button" class="preset-btn safe" data-target="gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan">wardscan (Self-Audit)</button>
+      <button type="button" class="preset-btn safe" data-target="gno.land/p/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardguard">wardguard</button>
+      <button type="button" class="preset-btn vuln" data-target="gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/impersonate">wardbench/impersonate</button>
+      <button type="button" class="preset-btn vuln" data-target="gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/unsafe_escape">wardbench/unsafe_escape</button>
+      <button type="button" class="preset-btn vuln" data-target="gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/render_xss">wardbench/render_xss</button>
+      <button type="button" class="preset-btn vuln" data-target="gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/open_iface">wardbench/open_iface</button>
+      <button type="button" class="preset-btn" data-target="gno.land/r/gnoland/wugnot">r/gnoland/wugnot</button>
+    </div>
+    <div class="status-bar" id="statusBar">Ready. Select any live Onyx realm preset or enter a custom gno.land/r/... path.</div>
+  </section>
+
+  <div id="errorBox" class="err-box hidden"></div>
+
+  <div id="resultArea" class="hidden">
+    <div class="grid-top">
+      <section class="card score-box">
+        <div class="ring-wrap">
+          <svg width="148" height="148" viewBox="0 0 148 148">
+            <circle cx="74" cy="74" r="62" fill="none" stroke="#1e293b" stroke-width="12"/>
+            <circle id="scoreArc" cx="74" cy="74" r="62" fill="none" stroke="#10b981" stroke-width="12"
+              stroke-linecap="round" stroke-dasharray="389.56" stroke-dashoffset="389.56"
+              transform="rotate(-90 74 74)"/>
+          </svg>
+          <div class="ring-center">
+            <div class="grade-big" id="gradeVal">--</div>
+            <div class="score-sub" id="scoreVal">--/100</div>
+          </div>
+        </div>
+        <div class="badge-preview" id="badgePreview"></div>
+      </section>
+
+      <section class="card">
+        <div class="meta-grid">
+          <div class="stat"><div class="stat-n c-crit" id="cntCrit">0</div><div class="stat-l">Critical</div></div>
+          <div class="stat"><div class="stat-n c-high" id="cntHigh">0</div><div class="stat-l">High</div></div>
+          <div class="stat"><div class="stat-n c-med" id="cntMed">0</div><div class="stat-l">Medium</div></div>
+          <div class="stat"><div class="stat-n c-low" id="cntLow">0</div><div class="stat-l">Low</div></div>
+        </div>
+        <div class="kv">
+          <div><strong>Package:</strong> <code id="metaPkg"></code></div>
+          <div><strong>Source SHA-256:</strong> <code id="metaHash"></code></div>
+          <div><strong>Origin:</strong> <code id="metaSrc"></code> &middot; <strong>Files:</strong> <code id="metaFiles"></code> &middot; <strong>Ruleset:</strong> <code id="metaVer"></code></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="tabs">
+        <button class="tab active" data-tab="findings">Findings</button>
+        <button class="tab" data-tab="source">Source Code</button>
+        <button class="tab" data-tab="attest">On-Chain Attestation</button>
+        <button class="tab" data-tab="json">Raw JSON</button>
+      </div>
+      <div id="tab-findings"></div>
+      <div id="tab-source" class="hidden"></div>
+      <div id="tab-attest" class="hidden"></div>
+      <div id="tab-json" class="hidden"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gradeColor = g => ({'A+':'#10b981','A':'#22c55e','B':'#eab308','C':'#f97316'}[g] || '#ef4444');
+
+const pkgInput = document.getElementById('pkgInput');
+const rpcInput = document.getElementById('rpcInput');
+const scanBtn = document.getElementById('scanBtn');
+const statusBar = document.getElementById('statusBar');
+const errorBox = document.getElementById('errorBox');
+const resultArea = document.getElementById('resultArea');
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    pkgInput.value = btn.dataset.target;
+    runScan();
+  });
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    ['findings','source','attest','json'].forEach(k => {
+      document.getElementById('tab-' + k).classList.toggle('hidden', tab.dataset.tab !== k);
+    });
+  });
+});
+
+document.getElementById('scanForm').addEventListener('submit', e => {
+  e.preventDefault();
+  runScan();
+});
+
+async function runScan() {
+  const target = pkgInput.value.trim();
+  const rpc = rpcInput.value.trim();
+  if (!target) return;
+  scanBtn.disabled = true;
+  errorBox.classList.add('hidden');
+  statusBar.textContent = 'Scanning ' + target + ' via deterministic Gno 1.0 AST engine...';
+
+  try {
+    const res = await fetch('/api/scan', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ target, rpc_url: rpc })
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      throw new Error(data.error || ('HTTP ' + res.status));
+    }
+    renderResult(data);
+    statusBar.textContent = 'Completed scan for ' + data.result.pkg_path + ' — Score ' + data.result.score + '/100 (' + data.result.grade + ')';
+  } catch (err) {
+    errorBox.textContent = 'Scan error: ' + err.message;
+    errorBox.classList.remove('hidden');
+    statusBar.textContent = 'Scan failed.';
+  } finally {
+    scanBtn.disabled = false;
+  }
+}
+
+function renderResult(data) {
+  const r = data.result;
+  resultArea.classList.remove('hidden');
+
+  const color = gradeColor(r.grade);
+  const circ = 2 * Math.PI * 62;
+  const arc = document.getElementById('scoreArc');
+  arc.style.stroke = color;
+  arc.style.strokeDashoffset = String(circ * (1 - r.score / 100));
+  const gv = document.getElementById('gradeVal');
+  gv.textContent = r.grade;
+  gv.style.color = color;
+  document.getElementById('scoreVal').textContent = r.score + '/100';
+  document.getElementById('badgePreview').innerHTML = '<img alt="WardScan Badge" src="' + esc(data.badge_data_uri) + '">';
+
+  document.getElementById('cntCrit').textContent = r.summary.critical;
+  document.getElementById('cntHigh').textContent = r.summary.high;
+  document.getElementById('cntMed').textContent = r.summary.medium;
+  document.getElementById('cntLow').textContent = r.summary.low;
+  document.getElementById('metaPkg').textContent = r.pkg_path;
+  document.getElementById('metaHash').textContent = r.source_sha256;
+  document.getElementById('metaSrc').textContent = r.source;
+  document.getElementById('metaFiles').textContent = r.files_scanned;
+  document.getElementById('metaVer').textContent = r.rules_version;
+
+  // Findings tab
+  const fBox = document.getElementById('tab-findings');
+  if (!r.findings || r.findings.length === 0) {
+    fBox.innerHTML = '<div class="finding" style="border-left-color:#10b981"><strong class="c-ok">PASS — Zero security issues detected across all 12 deterministic Gno 1.0 AST rules.</strong></div>';
+  } else {
+    fBox.innerHTML = r.findings.map(f => `
+      <div class="finding ${esc(f.severity)}">
+        <div class="f-head">
+          <span class="pill ${esc(f.severity)}">${esc(f.severity)}</span>
+          <strong>${esc(f.rule_id)} &middot; ${esc(f.title)}</strong>
+          <span class="pill" style="background:#1e293b;color:#cbd5e1">${esc(f.cwe)}</span>
+          <span class="f-loc">${esc(f.file)}:${esc(f.line)}:${esc(f.column)}</span>
+        </div>
+        <div class="f-msg">${esc(f.message)}</div>
+        ${f.snippet ? `<div class="f-code">${esc(f.snippet)}</div>` : ''}
+        <div class="f-fix"><strong>Remediation:</strong> ${esc(f.remediation)}</div>
+      </div>
+    `).join('');
+  }
+
+  // Source code tab with hit-line highlighting
+  const hitsByFile = {};
+  (r.findings || []).forEach(f => {
+    hitsByFile[f.file] = hitsByFile[f.file] || new Set();
+    hitsByFile[f.file].add(f.line);
+  });
+  const sBox = document.getElementById('tab-source');
+  sBox.innerHTML = (data.files || []).map(file => {
+    const hits = hitsByFile[file.name] || new Set();
+    const lines = file.content.split('\n').map((ln, idx) => {
+      const n = idx + 1;
+      const cls = hits.has(n) ? 'src-line hit' : 'src-line';
+      return `<div class="${cls}"><span class="ln">${n}</span><span>${esc(ln)}</span></div>`;
+    }).join('');
+    return `<h4 style="margin:12px 0 6px;font-family:var(--mono);color:#93c5fd">${esc(file.name)}</h4><pre class="code-block">${lines}</pre>`;
+  }).join('');
+
+  // Attestation tab
+  document.getElementById('tab-attest').innerHTML = `
+    <p style="margin-top:0;color:var(--muted);font-size:13px">Publish this deterministic SHA-256-bound audit report to the on-chain WardScan registry:</p>
+    <pre class="code-block">${esc(data.attest_cmd)}</pre>
+    <p style="color:var(--muted);font-size:13px;margin:14px 0 6px">Embeddable Markdown Badge:</p>
+    <pre class="code-block">![WardScan ${esc(r.grade)}](${esc(data.badge_data_uri)})</pre>
+  `;
+
+  // JSON tab
+  document.getElementById('tab-json').innerHTML = `<pre class="code-block">${esc(JSON.stringify(r, null, 2))}</pre>`;
+}
+</script>
+</body>
+</html>
