@@ -1,0 +1,11 @@
+bin/
+dist/
+*.out
+*.test
+.env
+.env.*
+*.key
+*.mnemonic
+gnokey-home/
+.gno-keys/
+.DS_Store
