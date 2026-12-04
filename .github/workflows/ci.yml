@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Vet
+        run: go vet ./...
+      - name: Unit & Integration Tests
+        run: go test -v -count=1 ./...
+      - name: Build Binary
+        run: go build -o bin/wardscan ./cmd/wardscan
+      - name: CLI Rules Smoke Check
+        run: ./bin/wardscan rules
