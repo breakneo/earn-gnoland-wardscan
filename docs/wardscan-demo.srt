@@ -1,0 +1,95 @@
+1
+00:00:00,000 --> 00:00:07,032
+Gno.land 1.0 introduces a capability security model with cur realm, cross calls, and Markdown Render.
+
+2
+00:00:07,032 --> 00:00:14,916
+Standard Go linters miss Gno-specific threats, and off-chain PDF audits go stale as soon as code changes.
+
+3
+00:00:14,916 --> 00:00:22,800
+Meet WardScan: a deterministic Go AST analyzer, pure guard library, and live on-chain audit registry on Onyx.
+
+4
+00:00:23,100 --> 00:00:29,411
+Let's click straight into Report 1 on Onyx: WardScan's own on-chain self-audit.
+
+5
+00:00:29,411 --> 00:00:37,124
+Every attestation binds immutably to the canonical SHA-256 source digest, auditor address, and block height.
+
+6
+00:00:37,124 --> 00:00:46,239
+Both the grade badge and risk bar chart render as base64 SVG data URIs under strict gnoweb CSP.
+
+7
+00:00:46,539 --> 00:00:54,681
+Now compare Report 2 for our live vulnerable benchmark, wardbench impersonate, scoring 0 out of 100, Grade F.
+
+8
+00:00:54,681 --> 00:00:59,065
+The on-chain risk chart highlights three critical findings immediately.
+
+9
+00:00:59,065 --> 00:01:06,789
+WardScan achieves Grade A+ by importing our zero-dependency wardguard package, live here on Onyx with safe guards.
+
+10
+00:01:07,089 --> 00:01:13,562
+Next, let's explore the single-binary interactive Web Workbench, built with zero external Go dependencies.
+
+11
+00:01:13,562 --> 00:01:20,035
+Clicking the live wardscan preset fetches source directly from Onyx RPC over ABCI vm/qfile.
+
+12
+00:01:20,035 --> 00:01:28,179
+In under a second, all twelve deterministic AST rules confirm a clean 100 out of 100, Grade A+.
+
+13
+00:01:28,479 --> 00:01:34,283
+Now let's live-scan our four adversarial benchmark realms deployed on Onyx testnet.
+
+14
+00:01:34,283 --> 00:01:40,086
+First, wardbench impersonate drops straight to 0 out of 100, Grade F.
+
+15
+00:01:40,086 --> 00:01:49,329
+WardScan flags Threat Class 2 caller spoofing in WS-003 and Class 1 cur leakage in WS-002 with exact line numbers.
+
+16
+00:01:49,629 --> 00:01:59,233
+Scanning wardbench unsafe escape catches WS-001 unsafe runtime, WS-004 unguarded SendCoins, and WS-008 CEI bugs.
+
+17
+00:01:59,233 --> 00:02:09,419
+Source Code highlights every vulnerable line in red, and Attestation generates the exact SHA-256 SubmitReport command.
+
+18
+00:02:09,719 --> 00:02:20,462
+Wardbench render XSS scores 54, Grade C, catching Render Markdown XSS in WS-007 and storage DoS in WS-010.
+
+19
+00:02:20,462 --> 00:02:33,409
+Finally, wardbench open iface scores Grade F, flagging unverified bankers in WS-005, missing cur realm in WS-006, and weak PRNG in WS-009.
+
+20
+00:02:33,709 --> 00:02:40,868
+Beyond the browser, WardScan integrates directly into CI pipelines and AI agent workflows.
+
+21
+00:02:40,868 --> 00:02:50,002
+The CLI exports SARIF 2.1.0 for GitHub Code Scanning, while wardscan mcp exposes four JSON-RPC 2.0 tools.
+
+22
+00:02:50,002 --> 00:02:58,149
+Paired with gnomcp, agents audit, fix with wardguard, and verify source hashes on-chain via VerifySourceHash.
+
+23
+00:02:58,449 --> 00:03:08,418
+Every Go test, Gno contract test, and all six live Onyx deployments are open source and verifiable today.
+
+24
+00:03:08,418 --> 00:03:15,319
+WardScan: deterministic Gno 1.0 security, cryptographically verified on-chain. Thank you for watching.
