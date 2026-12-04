@@ -9,3 +9,5 @@ dist/
 gnokey-home/
 .gno-keys/
 .DS_Store
+out/*.mp4
+out/tmp/
