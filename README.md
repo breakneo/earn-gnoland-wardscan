@@ -4,12 +4,12 @@
 
 Built for the **Gno.land Gnome Tavern Hackathon**.
 
-[![CI](https://github.com/breakneo/wardscan/actions/workflows/ci.yml/badge.svg)](https://github.com/breakneo/wardscan/actions/workflows/ci.yml)
+[![CI](https://github.com/breakneo/earn-gnoland-wardscan/actions/workflows/ci.yml/badge.svg)](https://github.com/breakneo/earn-gnoland-wardscan/actions/workflows/ci.yml)
 [![WardScan Live Registry](https://img.shields.io/badge/Onyx_Testnet-Live_Registry-0284c7?style=flat-square)](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan)
 [![Self-Audit](https://img.shields.io/badge/Self--Audit-100%2F100_A%2B-10b981?style=flat-square)](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan:report/1)
 [![Rules](https://img.shields.io/badge/AST_Rules-12_Deterministic-0f172a?style=flat-square)](#12-deterministic-security-rules)
 
-- **Repository**: [github.com/breakneo/wardscan](https://github.com/breakneo/wardscan)
+- **Repository**: [github.com/breakneo/earn-gnoland-wardscan](https://github.com/breakneo/earn-gnoland-wardscan)
 - **Live Registry**: [onyx.testnets.gno.land/r/.../wardscan](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan)
 - **Hackathon Docs**: [DoraHacks Submission Pack](docs/DORAHACKS_SUBMISSION.md) · [Demo Script](docs/DEMO_SCRIPT.md) · [Demo Captions (SRT)](docs/wardscan-demo.srt) · [Proof of Work](docs/SUPERTEAM_POW.md)
 

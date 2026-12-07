@@ -12,7 +12,7 @@
 `Deterministic Gno 1.0 AST security analyzer, zero-dependency guard library & SHA-256 on-chain audit registry.`
 
 ## 3. Links
-- **Public GitHub Repository**: `https://github.com/breakneo/wardscan`
+- **Public GitHub Repository**: `https://github.com/breakneo/earn-gnoland-wardscan`
 - **Live On-Chain Audit Registry (Onyx Testnet `onyx-1`)**: `https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan`
 - **Live Pure Guard Package (`wardguard`)**: `https://onyx.testnets.gno.land/p/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardguard`
 - **Demo Video URL**: `[UPLOAD out/wardscan-demo.mp4 TO YOUTUBE UNLISTED / LOOM AND PASTE URL HERE]`
@@ -79,7 +79,7 @@ Click straight into the live Onyx testnet realms in any browser:
 ### Step 2 — Single-Command Live Onyx RPC Scan & Test Suite (90 seconds)
 Requires only Go 1.24 (zero external dependencies):
 ```bash
-git clone https://github.com/breakneo/wardscan.git && cd wardscan
+git clone https://github.com/breakneo/earn-gnoland-wardscan.git && cd earn-gnoland-wardscan
 go test -count=1 ./... && go build -o bin/wardscan ./cmd/wardscan
 
 # 1. Live self-audit directly over Onyx ABCI vm/qfile -> 100/100 (Grade A+)
