@@ -73,6 +73,28 @@
   button.primary:hover { filter: brightness(1.08); }
   button.primary:disabled { opacity: 0.55; cursor: wait; }
 
+  .net-bar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px; margin-bottom: 12px;
+  }
+  .net-switch {
+    display: inline-flex; gap: 6px; background: #080f1f;
+    border: 1px solid var(--border); border-radius: 10px; padding: 4px;
+  }
+  .net-btn {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    border-radius: 7px; padding: 6px 12px; font-family: var(--mono); font-size: 12px;
+    font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .net-btn:hover { color: var(--text); }
+  .net-btn.active { background: #132240; border-color: #294473; color: #fff; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+  .dot.mainnet { background: var(--green); box-shadow: 0 0 8px rgba(16,185,129,0.7); }
+  .dot.onyx { background: var(--accent); box-shadow: 0 0 8px rgba(56,189,248,0.7); }
+  .net-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .net-meta a { color: var(--accent); text-decoration: none; }
+  .net-meta a:hover { text-decoration: underline; }
+
   .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
   .preset-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
   .preset-btn {
@@ -83,6 +105,13 @@
   .preset-btn:hover { border-color: var(--accent); background: #10203e; }
   .preset-btn.safe { border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
   .preset-btn.vuln { border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+  .preset-btn.eco { border-color: rgba(56,189,248,0.45); color: #7dd3fc; }
+  .copy-btn {
+    background: #132240; color: #e2e8f0; border: 1px solid #294473;
+    border-radius: 8px; padding: 5px 10px; font-family: var(--mono); font-size: 11px;
+    cursor: pointer; margin-left: 8px;
+  }
+  .copy-btn:hover { border-color: var(--accent); }
 
   .grid-top { display: grid; grid-template-columns: 270px 1fr; gap: 18px; }
   @media (max-width: 860px) { .grid-top { grid-template-columns: 1fr; } }
@@ -171,32 +200,30 @@
       <div class="logo">WS</div>
       <div>
         <h1>WardScan Security Workbench</h1>
-        <p class="subtitle">Deterministic Gno 1.0 AST Static Analyzer &middot; Onyx Testnet (<code>onyx-1</code>) Live RPC Scanner &amp; On-Chain Registry</p>
+        <p class="subtitle" id="subtitleText">Deterministic Gno 1.0 AST Static Analyzer &middot; Gno.land Mainnet (<code>gnoland-1</code>) Live RPC Scanner &amp; On-Chain Registry</p>
       </div>
     </div>
     <div class="nav-links">
-      <a class="chip-link" id="registryLink" href="https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan" target="_blank" rel="noopener">On-Chain Registry &nearr;</a>
+      <a class="chip-link" id="registryLink" href="https://gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan" target="_blank" rel="noopener">Mainnet Registry &nearr;</a>
       <a class="chip-link" href="/api/rules" target="_blank" rel="noopener">12 Rules JSON</a>
     </div>
   </header>
 
   <section class="card">
+    <div class="net-bar">
+      <div class="net-switch" role="group" aria-label="Gno.land Network Switcher">
+        <button type="button" class="net-btn active" id="netMainnet" data-network="mainnet"><span class="dot mainnet"></span>Mainnet (gnoland-1)</button>
+        <button type="button" class="net-btn" id="netOnyx" data-network="onyx"><span class="dot onyx"></span>Onyx Testnet (onyx-1)</button>
+      </div>
+      <div class="net-meta">Explorer: <a id="explorerLink" href="https://gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan" target="_blank" rel="noopener">https://gno.land</a></div>
+    </div>
     <form class="scan-form" id="scanForm">
       <input id="pkgInput" type="text" placeholder="gno.land/r/... or local path (e.g. contracts/r/wardscan)" value="gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan" required>
-      <input id="rpcInput" type="text" placeholder="Onyx RPC URL" value="https://rpc.onyx.testnets.gno.land">
+      <input id="rpcInput" type="text" placeholder="Gno.land RPC URL" value="https://rpc.gno.land:443">
       <button class="primary" id="scanBtn" type="submit">Scan Target</button>
     </form>
-    <div class="presets">
-      <span class="preset-label">Live Onyx Presets:</span>
-      <button type="button" class="preset-btn safe" data-target="gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan">wardscan (Self-Audit)</button>
-      <button type="button" class="preset-btn safe" data-target="gno.land/p/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardguard">wardguard</button>
-      <button type="button" class="preset-btn vuln" data-target="gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/impersonate">wardbench/impersonate</button>
-      <button type="button" class="preset-btn vuln" data-target="gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/unsafe_escape">wardbench/unsafe_escape</button>
-      <button type="button" class="preset-btn vuln" data-target="gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/render_xss">wardbench/render_xss</button>
-      <button type="button" class="preset-btn vuln" data-target="gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/open_iface">wardbench/open_iface</button>
-      <button type="button" class="preset-btn" data-target="gno.land/r/gnoland/wugnot">r/gnoland/wugnot</button>
-    </div>
-    <div class="status-bar" id="statusBar">Ready. Select any live Onyx realm preset or enter a custom gno.land/r/... path.</div>
+    <div class="presets" id="presetBar"></div>
+    <div class="status-bar" id="statusBar">Ready. Select any live Gno.land Mainnet (gnoland-1) realm preset or switch to Onyx Testnet (onyx-1).</div>
   </section>
 
   <div id="errorBox" class="err-box hidden"></div>
@@ -227,9 +254,9 @@
           <div class="stat"><div class="stat-n c-low" id="cntLow">0</div><div class="stat-l">Low</div></div>
         </div>
         <div class="kv">
-          <div><strong>Package:</strong> <code id="metaPkg"></code></div>
+          <div><strong>Package:</strong> <code id="metaPkg"></code> <span id="metaPkgLink"></span></div>
           <div><strong>Source SHA-256:</strong> <code id="metaHash"></code></div>
-          <div><strong>Origin:</strong> <code id="metaSrc"></code> &middot; <strong>Files:</strong> <code id="metaFiles"></code> &middot; <strong>Ruleset:</strong> <code id="metaVer"></code></div>
+          <div><strong>Network:</strong> <code id="metaNet"></code> &middot; <strong>Origin:</strong> <code id="metaSrc"></code> &middot; <strong>Files:</strong> <code id="metaFiles"></code> &middot; <strong>Ruleset:</strong> <code id="metaVer"></code></div>
         </div>
       </section>
     </div>
@@ -259,13 +286,88 @@ const scanBtn = document.getElementById('scanBtn');
 const statusBar = document.getElementById('statusBar');
 const errorBox = document.getElementById('errorBox');
 const resultArea = document.getElementById('resultArea');
+const presetBar = document.getElementById('presetBar');
+const registryLink = document.getElementById('registryLink');
+const explorerLink = document.getElementById('explorerLink');
+const subtitleText = document.getElementById('subtitleText');
 
-document.querySelectorAll('.preset-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    pkgInput.value = btn.dataset.target;
-    runScan();
+const REGISTRY_PATH = 'r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan';
+const NETWORKS = {
+  mainnet: {
+    name: 'mainnet',
+    label: 'Gno.land Mainnet',
+    chainId: 'gnoland-1',
+    rpcUrl: 'https://rpc.gno.land:443',
+    webBase: 'https://gno.land',
+    presets: [
+      { label: 'wardscan (Self-Audit)', target: 'gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan', cls: 'safe' },
+      { label: 'wardguard', target: 'gno.land/p/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardguard', cls: 'safe' },
+      { label: 'wardbench/impersonate', target: 'gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/impersonate', cls: 'vuln' },
+      { label: 'wardbench/open_iface', target: 'gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/open_iface', cls: 'vuln' },
+      { label: 'r/demo/profile', target: 'gno.land/r/demo/profile', cls: 'eco' },
+      { label: 'r/demo/defi/grc20factory', target: 'gno.land/r/demo/defi/grc20factory', cls: 'eco' },
+      { label: 'r/gnoland/wugnot', target: 'gno.land/r/gnoland/wugnot', cls: 'eco' }
+    ]
+  },
+  onyx: {
+    name: 'onyx',
+    label: 'Onyx Testnet',
+    chainId: 'onyx-1',
+    rpcUrl: 'https://rpc.onyx.testnets.gno.land:443',
+    webBase: 'https://onyx.testnets.gno.land',
+    presets: [
+      { label: 'wardscan (Self-Audit)', target: 'gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan', cls: 'safe' },
+      { label: 'wardguard', target: 'gno.land/p/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardguard', cls: 'safe' },
+      { label: 'wardbench/impersonate', target: 'gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/impersonate', cls: 'vuln' },
+      { label: 'wardbench/unsafe_escape', target: 'gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/unsafe_escape', cls: 'vuln' },
+      { label: 'wardbench/render_xss', target: 'gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/render_xss', cls: 'vuln' },
+      { label: 'wardbench/open_iface', target: 'gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/open_iface', cls: 'vuln' },
+      { label: 'r/gnoland/wugnot', target: 'gno.land/r/gnoland/wugnot', cls: 'eco' }
+    ]
+  }
+};
+
+let activeNetwork = 'mainnet';
+
+function selectNetwork(netKey, customRpc) {
+  const cfg = NETWORKS[netKey] || NETWORKS.mainnet;
+  activeNetwork = cfg.name;
+
+  document.querySelectorAll('.net-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.network === activeNetwork);
   });
+
+  rpcInput.value = customRpc || cfg.rpcUrl;
+  const regURL = cfg.webBase + '/' + REGISTRY_PATH;
+  registryLink.href = regURL;
+  registryLink.innerHTML = (activeNetwork === 'mainnet' ? 'Mainnet Registry' : 'Onyx Registry') + ' &nearr;';
+  explorerLink.href = regURL;
+  explorerLink.textContent = cfg.webBase;
+  subtitleText.innerHTML = 'Deterministic Gno 1.0 AST Static Analyzer &middot; ' + esc(cfg.label) + ' (<code>' + esc(cfg.chainId) + '</code>) Live RPC Scanner &amp; On-Chain Registry';
+
+  presetBar.innerHTML = `<span class="preset-label">Live ${esc(cfg.label)} Presets:</span>` +
+    cfg.presets.map(p => `<button type="button" class="preset-btn ${esc(p.cls)}" data-target="${esc(p.target)}">${esc(p.label)}</button>`).join('');
+
+  presetBar.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      pkgInput.value = btn.dataset.target;
+      runScan();
+    });
+  });
+
+  statusBar.textContent = 'Ready on ' + cfg.label + ' (' + cfg.chainId + '). Click any preset or enter a gno.land/r/... path.';
+}
+
+document.querySelectorAll('.net-btn').forEach(btn => {
+  btn.addEventListener('click', () => selectNetwork(btn.dataset.network));
 });
+
+selectNetwork('mainnet');
+fetch('/api/health').then(r => r.json()).then(h => {
+  if (h && h.default_network && NETWORKS[h.default_network]) {
+    selectNetwork(h.default_network, h.default_rpc);
+  }
+}).catch(() => {});
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
@@ -288,20 +390,20 @@ async function runScan() {
   if (!target) return;
   scanBtn.disabled = true;
   errorBox.classList.add('hidden');
-  statusBar.textContent = 'Scanning ' + target + ' via deterministic Gno 1.0 AST engine...';
+  statusBar.textContent = 'Scanning ' + target + ' on ' + activeNetwork + ' via deterministic Gno 1.0 AST engine...';
 
   try {
     const res = await fetch('/api/scan', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ target, rpc_url: rpc })
+      body: JSON.stringify({ target, network: activeNetwork, rpc_url: rpc })
     });
     const data = await res.json();
     if (!res.ok || data.error) {
       throw new Error(data.error || ('HTTP ' + res.status));
     }
     renderResult(data);
-    statusBar.textContent = 'Completed scan for ' + data.result.pkg_path + ' — Score ' + data.result.score + '/100 (' + data.result.grade + ')';
+    statusBar.textContent = 'Completed scan on ' + (data.chain_id || activeNetwork) + ' for ' + data.result.pkg_path + ' — Score ' + data.result.score + '/100 (' + data.result.grade + ')';
   } catch (err) {
     errorBox.textContent = 'Scan error: ' + err.message;
     errorBox.classList.remove('hidden');
@@ -309,6 +411,15 @@ async function runScan() {
   } finally {
     scanBtn.disabled = false;
   }
+}
+
+function copyText(text, btn) {
+  if (!navigator.clipboard) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const prev = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = prev; }, 1400);
+  }).catch(() => {});
 }
 
 function renderResult(data) {
@@ -331,7 +442,14 @@ function renderResult(data) {
   document.getElementById('cntMed').textContent = r.summary.medium;
   document.getElementById('cntLow').textContent = r.summary.low;
   document.getElementById('metaPkg').textContent = r.pkg_path;
+  const pkgLinkEl = document.getElementById('metaPkgLink');
+  if (data.web_url) {
+    pkgLinkEl.innerHTML = ' <a class="chip-link" style="padding:2px 8px;font-size:11px" href="' + esc(data.web_url) + '" target="_blank" rel="noopener">Open on gnoweb &nearr;</a>';
+  } else {
+    pkgLinkEl.innerHTML = '';
+  }
   document.getElementById('metaHash').textContent = r.source_sha256;
+  document.getElementById('metaNet').textContent = (data.network || activeNetwork) + ' (' + (data.chain_id || '') + ')';
   document.getElementById('metaSrc').textContent = r.source;
   document.getElementById('metaFiles').textContent = r.files_scanned;
   document.getElementById('metaVer').textContent = r.rules_version;
@@ -374,12 +492,16 @@ function renderResult(data) {
   }).join('');
 
   // Attestation tab
-  document.getElementById('tab-attest').innerHTML = `
-    <p style="margin-top:0;color:var(--muted);font-size:13px">Publish this deterministic SHA-256-bound audit report to the on-chain WardScan registry:</p>
+  const badgeMd = `![WardScan ${r.grade}](${data.badge_data_uri})`;
+  const attestTab = document.getElementById('tab-attest');
+  attestTab.innerHTML = `
+    <p style="margin-top:0;color:var(--muted);font-size:13px">Publish this deterministic SHA-256-bound audit report to the on-chain WardScan registry on <code>${esc(data.chain_id || 'gnoland-1')}</code>:<button type="button" class="copy-btn" id="copyAttestBtn">Copy Command</button></p>
     <pre class="code-block">${esc(data.attest_cmd)}</pre>
-    <p style="color:var(--muted);font-size:13px;margin:14px 0 6px">Embeddable Markdown Badge:</p>
-    <pre class="code-block">![WardScan ${esc(r.grade)}](${esc(data.badge_data_uri)})</pre>
+    <p style="color:var(--muted);font-size:13px;margin:14px 0 6px">Embeddable Markdown Badge:<button type="button" class="copy-btn" id="copyBadgeBtn">Copy Badge</button></p>
+    <pre class="code-block">${esc(badgeMd)}</pre>
   `;
+  document.getElementById('copyAttestBtn').addEventListener('click', function() { copyText(data.attest_cmd, this); });
+  document.getElementById('copyBadgeBtn').addEventListener('click', function() { copyText(badgeMd, this); });
 
   // JSON tab
   document.getElementById('tab-json').innerHTML = `<pre class="code-block">${esc(JSON.stringify(r, null, 2))}</pre>`;

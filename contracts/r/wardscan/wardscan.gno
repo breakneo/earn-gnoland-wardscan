@@ -388,7 +388,7 @@ func renderHome() string {
 	}
 
 	b.WriteString("## Live Vulnerable Benchmark Realms (`wardbench`)\n\n")
-	b.WriteString("Inspect four intentionally vulnerable Gno 1.0 realms deployed on Onyx testnet to verify deterministic detection end-to-end:\n\n")
+	b.WriteString("Inspect four intentionally vulnerable Gno 1.0 realms deployed on Gno.land to verify deterministic detection end-to-end:\n\n")
 	b.WriteString("- [wardbench/impersonate](")
 	b.WriteString(benchRoutePrefix)
 	b.WriteString("/impersonate) — Class 1a/1b `cur` leak & Class 2 explicit caller spoofing (`WS-002`, `WS-003`)\n")

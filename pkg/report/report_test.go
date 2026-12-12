@@ -51,8 +51,33 @@ func TestReportFormats(t *testing.T) {
 		t.Fatalf("expected SARIF version 2.1.0, got %v", sarifDoc["version"])
 	}
 
-	cmd := BuildAttestCommand(res, DefaultRegistryPath, "onyx-1", "https://rpc.onyx.testnets.gno.land:443", "wardscan")
-	if !strings.Contains(cmd, "SubmitReport") || !strings.Contains(cmd, res.SourceSHA256) {
-		t.Fatalf("unexpected attest command: %s", cmd)
+	// Default BuildAttestCommand targets Mainnet (gnoland-1).
+	mainnetCmd := BuildAttestCommand(res, "", "", "", "")
+	if !strings.Contains(mainnetCmd, "SubmitReport") ||
+		!strings.Contains(mainnetCmd, res.SourceSHA256) ||
+		!strings.Contains(mainnetCmd, `-chainid "gnoland-1"`) ||
+		!strings.Contains(mainnetCmd, `-remote "https://rpc.gno.land:443"`) {
+		t.Fatalf("unexpected default mainnet attest command: %s", mainnetCmd)
+	}
+
+	// Explicit Onyx chainID auto-matches Onyx RPC.
+	onyxByChain := BuildAttestCommand(res, DefaultRegistryPath, "onyx-1", "", "wardscan")
+	if !strings.Contains(onyxByChain, `-chainid "onyx-1"`) ||
+		!strings.Contains(onyxByChain, `-remote "https://rpc.onyx.testnets.gno.land:443"`) {
+		t.Fatalf("unexpected onyx chainID attest command: %s", onyxByChain)
+	}
+
+	// Explicit Onyx RPC auto-matches onyx-1 chainID.
+	onyxByRPC := BuildAttestCommand(res, DefaultRegistryPath, "", "https://rpc.onyx.testnets.gno.land:443", "wardscan")
+	if !strings.Contains(onyxByRPC, `-chainid "onyx-1"`) ||
+		!strings.Contains(onyxByRPC, `-remote "https://rpc.onyx.testnets.gno.land:443"`) {
+		t.Fatalf("unexpected onyx RPC attest command: %s", onyxByRPC)
+	}
+
+	// Explicit Mainnet RPC auto-matches gnoland-1 chainID.
+	mainnetByRPC := BuildAttestCommand(res, DefaultRegistryPath, "", "https://rpc.gno.land:443", "wardscan")
+	if !strings.Contains(mainnetByRPC, `-chainid "gnoland-1"`) ||
+		!strings.Contains(mainnetByRPC, `-remote "https://rpc.gno.land:443"`) {
+		t.Fatalf("unexpected mainnet RPC attest command: %s", mainnetByRPC)
 	}
 }

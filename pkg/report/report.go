@@ -11,9 +11,10 @@ import (
 	"strings"
 
 	"github.com/wardscan/wardscan/pkg/analyzer"
+	"github.com/wardscan/wardscan/pkg/fetcher"
 )
 
-// DefaultRegistryPath is the live WardScan on-chain attestation realm on Onyx.
+// DefaultRegistryPath is the live WardScan on-chain attestation realm on Gno.land Mainnet & Onyx.
 const DefaultRegistryPath = "gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan"
 
 // BadgeSVG generates an inline SVG security grade badge for grade and score.
@@ -70,17 +71,36 @@ func BuildSummaryText(res *analyzer.ScanResult) string {
 }
 
 // BuildAttestCommand generates a ready-to-run gnokey maketx call command to
-// submit res to the on-chain WardScan attestation registry.
+// submit res to the on-chain WardScan attestation registry. Empty chainID and
+// rpcURL default to Gno.land Mainnet (gnoland-1 / https://rpc.gno.land:443),
+// and providing only one automatically matches the counterpart for Mainnet/Onyx.
 func BuildAttestCommand(res *analyzer.ScanResult, registryPath, chainID, rpcURL, keyName string) string {
 	if strings.TrimSpace(registryPath) == "" {
 		registryPath = DefaultRegistryPath
 	}
-	if strings.TrimSpace(chainID) == "" {
-		chainID = "onyx-1"
+	chainID = strings.TrimSpace(chainID)
+	rpcURL = strings.TrimRight(strings.TrimSpace(rpcURL), "/")
+
+	switch {
+	case chainID == "" && rpcURL == "":
+		chainID = fetcher.DefaultMainnetChainID
+		rpcURL = fetcher.DefaultMainnetRPC
+	case chainID == "":
+		inferred := fetcher.InferNetworkFromRPC(rpcURL)
+		chainID = inferred.ChainID
+	case rpcURL == "":
+		if cfg, err := fetcher.ResolveNetwork(chainID); err == nil {
+			chainID = cfg.ChainID
+			rpcURL = cfg.RPCURL
+		} else {
+			rpcURL = fetcher.DefaultMainnetRPC
+		}
+	default:
+		if cfg, err := fetcher.ResolveNetwork(chainID); err == nil {
+			chainID = cfg.ChainID
+		}
 	}
-	if strings.TrimSpace(rpcURL) == "" {
-		rpcURL = "https://rpc.onyx.testnets.gno.land:443"
-	}
+
 	if strings.TrimSpace(keyName) == "" {
 		keyName = "wardscan"
 	}
@@ -272,7 +292,7 @@ func FormatSARIF(res *analyzer.ScanResult) (string, error) {
 					"driver": map[string]any{
 						"name":           "WardScan",
 						"version":        res.RulesVersion,
-						"informationUri": "https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan",
+						"informationUri": "https://gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan",
 						"rules":          rules,
 					},
 				},
