@@ -18,22 +18,29 @@ import (
 
 // Server handles MCP JSON-RPC 2.0 requests over a reader/writer pair.
 type Server struct {
+	DefaultNetwork  string
 	DefaultRPC      string
 	DefaultRegistry string
 }
 
-// NewServer constructs an MCP Server with sensible defaults.
+// NewServer constructs an MCP Server with sensible Mainnet-first defaults.
 func NewServer(defaultRPC, defaultRegistry string) *Server {
-	if strings.TrimSpace(defaultRPC) == "" {
-		defaultRPC = fetcher.DefaultOnyxRPC
-	}
+	cfg, _ := fetcher.ResolveRPCAndNetwork("", defaultRPC)
 	if strings.TrimSpace(defaultRegistry) == "" {
 		defaultRegistry = report.DefaultRegistryPath
 	}
 	return &Server{
-		DefaultRPC:      defaultRPC,
+		DefaultNetwork:  cfg.Name,
+		DefaultRPC:      cfg.RPCURL,
 		DefaultRegistry: defaultRegistry,
 	}
+}
+
+func (s *Server) resolveNetwork(network, rpcURL string) (fetcher.NetworkConfig, error) {
+	if strings.TrimSpace(network) == "" && strings.TrimSpace(rpcURL) == "" {
+		return fetcher.ResolveRPCAndNetwork(s.DefaultNetwork, s.DefaultRPC)
+	}
+	return fetcher.ResolveRPCAndNetwork(network, rpcURL)
 }
 
 type rpcRequest struct {
@@ -140,7 +147,7 @@ func toolDefinitions() []map[string]any {
 		},
 		{
 			"name":        "wardscan_scan_chain",
-			"description": "Fetch live Gno package/realm source directly from Onyx/Gno.land RPC via ABCI vm/qfile, compute canonical SHA-256, and run all 12 deterministic AST security rules.",
+			"description": "Fetch live Gno package/realm source directly from Gno.land Mainnet (gnoland-1) or Onyx Testnet (onyx-1) RPC via ABCI vm/qfile, compute canonical SHA-256, and run all 12 deterministic AST security rules.",
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
@@ -148,9 +155,15 @@ func toolDefinitions() []map[string]any {
 						"type":        "string",
 						"description": "On-chain Gno package path (e.g. gno.land/r/...).",
 					},
+					"network": map[string]any{
+						"type":        "string",
+						"enum":        []string{fetcher.NetworkMainnet, fetcher.NetworkOnyx},
+						"default":     fetcher.NetworkMainnet,
+						"description": "Target Gno.land network: mainnet (gnoland-1, default) or onyx (onyx-1).",
+					},
 					"rpc_url": map[string]any{
 						"type":        "string",
-						"description": "Optional RPC endpoint URL (defaults to https://rpc.onyx.testnets.gno.land).",
+						"description": "Optional custom RPC endpoint URL (overrides network preset; defaults to https://rpc.gno.land:443).",
 					},
 				},
 				"required": []string{"pkg_path"},
@@ -171,7 +184,7 @@ func toolDefinitions() []map[string]any {
 		},
 		{
 			"name":        "wardscan_build_attest_tx",
-			"description": "Scan a local or on-chain Gno package and build both the gnokey maketx call command and structured SubmitReport arguments for gnomcp gno_call.",
+			"description": "Scan a local or on-chain Gno package and build both the network-matched gnokey maketx call command and structured SubmitReport arguments for gnomcp gno_call.",
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
@@ -179,9 +192,15 @@ func toolDefinitions() []map[string]any {
 						"type":        "string",
 						"description": "Either a local path or an on-chain gno.land/... package path.",
 					},
+					"network": map[string]any{
+						"type":        "string",
+						"enum":        []string{fetcher.NetworkMainnet, fetcher.NetworkOnyx},
+						"default":     fetcher.NetworkMainnet,
+						"description": "Target Gno.land network: mainnet (gnoland-1, default) or onyx (onyx-1).",
+					},
 					"rpc_url": map[string]any{
 						"type":        "string",
-						"description": "Optional RPC URL (defaults to https://rpc.onyx.testnets.gno.land).",
+						"description": "Optional custom RPC URL (overrides network preset; defaults to https://rpc.gno.land:443).",
 					},
 					"registry": map[string]any{
 						"type":        "string",
@@ -225,11 +244,11 @@ func (s *Server) callTool(ctx context.Context, name string, args map[string]any)
 		if pkgPath == "" {
 			return toolError("pkg_path is required")
 		}
-		rpcURL := strArg("rpc_url")
-		if rpcURL == "" {
-			rpcURL = s.DefaultRPC
+		cfg, err := s.resolveNetwork(strArg("network"), strArg("rpc_url"))
+		if err != nil {
+			return toolError(err.Error())
 		}
-		bundle, err := fetcher.LoadFromRPC(ctx, rpcURL, pkgPath)
+		bundle, err := fetcher.LoadFromRPC(ctx, cfg.RPCURL, pkgPath)
 		if err != nil {
 			return toolError(err.Error())
 		}
@@ -259,9 +278,9 @@ func (s *Server) callTool(ctx context.Context, name string, args map[string]any)
 		if target == "" {
 			return toolError("target is required")
 		}
-		rpcURL := strArg("rpc_url")
-		if rpcURL == "" {
-			rpcURL = s.DefaultRPC
+		cfg, err := s.resolveNetwork(strArg("network"), strArg("rpc_url"))
+		if err != nil {
+			return toolError(err.Error())
 		}
 		registry := strArg("registry")
 		if registry == "" {
@@ -272,12 +291,15 @@ func (s *Server) callTool(ctx context.Context, name string, args map[string]any)
 			keyName = "wardscan"
 		}
 
-		var (
-			bundle *fetcher.SourceBundle
-			err    error
-		)
-		if strings.HasPrefix(target, "gno.land/") || strings.HasPrefix(target, "r/") || strings.HasPrefix(target, "p/") {
-			bundle, err = fetcher.LoadFromRPC(ctx, rpcURL, target)
+		var bundle *fetcher.SourceBundle
+		if strings.HasPrefix(target, "gno.land/") ||
+			strings.HasPrefix(target, "https://gno.land/") ||
+			strings.HasPrefix(target, "https://onyx.testnets.gno.land/") ||
+			strings.HasPrefix(target, "/r/") ||
+			strings.HasPrefix(target, "/p/") ||
+			strings.HasPrefix(target, "r/") ||
+			strings.HasPrefix(target, "p/") {
+			bundle, err = fetcher.LoadFromRPC(ctx, cfg.RPCURL, target)
 		} else {
 			bundle, err = fetcher.LoadLocal(target)
 		}
@@ -286,10 +308,14 @@ func (s *Server) callTool(ctx context.Context, name string, args map[string]any)
 		}
 		res := analyzer.AnalyzeBundle(bundle)
 		summary := report.BuildSummaryText(res)
-		cmd := report.BuildAttestCommand(res, registry, "onyx-1", rpcURL, keyName)
+		cmd := report.BuildAttestCommand(res, registry, cfg.ChainID, cfg.RPCURL, keyName)
 		payload := map[string]any{
-			"registry": registry,
-			"func":     "SubmitReport",
+			"network":        cfg.Name,
+			"chain_id":       cfg.ChainID,
+			"rpc_url":        cfg.RPCURL,
+			"web_url":        fetcher.PackageWebURL(cfg, res.PkgPath),
+			"registry":       registry,
+			"func":           "SubmitReport",
 			"args": []string{
 				res.PkgPath,
 				res.SourceSHA256,

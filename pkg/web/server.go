@@ -19,20 +19,24 @@ var indexHTML []byte
 
 // Server encapsulates HTTP handlers for WardScan's interactive workbench.
 type Server struct {
+	DefaultNetwork  string
+	DefaultChainID  string
 	DefaultRPC      string
+	DefaultWebBase  string
 	DefaultRegistry string
 }
 
-// NewServer constructs a web Server with default Onyx RPC and registry paths.
+// NewServer constructs a web Server with Mainnet-first default RPC and registry paths.
 func NewServer(defaultRPC, defaultRegistry string) *Server {
-	if strings.TrimSpace(defaultRPC) == "" {
-		defaultRPC = fetcher.DefaultOnyxRPC
-	}
+	cfg, _ := fetcher.ResolveRPCAndNetwork("", defaultRPC)
 	if strings.TrimSpace(defaultRegistry) == "" {
 		defaultRegistry = report.DefaultRegistryPath
 	}
 	return &Server{
-		DefaultRPC:      defaultRPC,
+		DefaultNetwork:  cfg.Name,
+		DefaultChainID:  cfg.ChainID,
+		DefaultRPC:      cfg.RPCURL,
+		DefaultWebBase:  cfg.WebBaseURL,
 		DefaultRegistry: defaultRegistry,
 	}
 }
@@ -58,11 +62,20 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
+	mainnetCfg, _ := fetcher.ResolveNetwork(fetcher.NetworkMainnet)
+	onyxCfg, _ := fetcher.ResolveNetwork(fetcher.NetworkOnyx)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":           "ok",
 		"rules_version":    analyzer.RulesVersion,
+		"default_network":  s.DefaultNetwork,
+		"default_chain_id": s.DefaultChainID,
 		"default_rpc":      s.DefaultRPC,
+		"default_web_base": s.DefaultWebBase,
 		"default_registry": s.DefaultRegistry,
+		"networks": map[string]fetcher.NetworkConfig{
+			fetcher.NetworkMainnet: mainnetCfg,
+			fetcher.NetworkOnyx:    onyxCfg,
+		},
 	})
 }
 
@@ -75,8 +88,9 @@ func (s *Server) handleRules(w http.ResponseWriter, _ *http.Request) {
 }
 
 type scanRequest struct {
-	Target string `json:"target"`
-	RPCURL string `json:"rpc_url"`
+	Target  string `json:"target"`
+	Network string `json:"network"`
+	RPCURL  string `json:"rpc_url"`
 }
 
 func (s *Server) handleScan(w http.ResponseWriter, r *http.Request) {
@@ -87,6 +101,7 @@ func (s *Server) handleScan(w http.ResponseWriter, r *http.Request) {
 		if req.Target == "" {
 			req.Target = strings.TrimSpace(r.URL.Query().Get("pkg"))
 		}
+		req.Network = strings.TrimSpace(r.URL.Query().Get("network"))
 		req.RPCURL = strings.TrimSpace(r.URL.Query().Get("rpc"))
 	case http.MethodPost:
 		defer r.Body.Close()
@@ -104,24 +119,45 @@ func (s *Server) handleScan(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "target is required"})
 		return
 	}
-	rpcURL := strings.TrimSpace(req.RPCURL)
-	if rpcURL == "" {
-		rpcURL = s.DefaultRPC
+	cfg, err := s.resolveRequestNetwork(req.Network, req.RPCURL, target)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
 	}
 
-	bundle, err := loadTarget(r.Context(), target, rpcURL)
+	bundle, err := loadTarget(r.Context(), target, cfg.RPCURL)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
 	res := analyzer.AnalyzeBundle(bundle)
 	writeJSON(w, http.StatusOK, map[string]any{
+		"network":        cfg.Name,
+		"chain_id":       cfg.ChainID,
+		"rpc_url":        cfg.RPCURL,
+		"web_url":        fetcher.PackageWebURL(cfg, res.PkgPath),
+		"registry_url":   fetcher.PackageWebURL(cfg, s.DefaultRegistry),
 		"result":         res,
 		"files":          bundle.Files,
 		"badge_data_uri": report.BadgeDataURI(res.Grade, res.Score),
-		"attest_cmd":     report.BuildAttestCommand(res, s.DefaultRegistry, "onyx-1", rpcURL, "wardscan"),
+		"attest_cmd":     report.BuildAttestCommand(res, s.DefaultRegistry, cfg.ChainID, cfg.RPCURL, "wardscan"),
 		"markdown":       report.FormatMarkdown(res),
 	})
+}
+
+func (s *Server) resolveRequestNetwork(network, rpcURL, target string) (fetcher.NetworkConfig, error) {
+	cleanNet := strings.TrimSpace(network)
+	cleanRPC := strings.TrimSpace(rpcURL)
+	if cleanNet == "" && cleanRPC == "" {
+		if strings.HasPrefix(target, "https://onyx.testnets.gno.land/") {
+			return fetcher.ResolveNetwork(fetcher.NetworkOnyx)
+		}
+		if strings.HasPrefix(target, "https://gno.land/") {
+			return fetcher.ResolveNetwork(fetcher.NetworkMainnet)
+		}
+		return fetcher.ResolveRPCAndNetwork(s.DefaultNetwork, s.DefaultRPC)
+	}
+	return fetcher.ResolveRPCAndNetwork(cleanNet, cleanRPC)
 }
 
 func loadTarget(ctx context.Context, target, rpcURL string) (*fetcher.SourceBundle, error) {

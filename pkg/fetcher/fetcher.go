@@ -22,8 +22,127 @@ import (
 	"time"
 )
 
-// DefaultOnyxRPC is the public Onyx testnet (onyx-1) RPC endpoint.
-const DefaultOnyxRPC = "https://rpc.onyx.testnets.gno.land"
+const (
+	// NetworkMainnet identifies Gno.land Mainnet (gnoland-1).
+	NetworkMainnet = "mainnet"
+	// NetworkOnyx identifies Gno.land Onyx Testnet (onyx-1).
+	NetworkOnyx = "onyx"
+
+	// DefaultMainnetRPC is the public Gno.land Mainnet (gnoland-1) RPC endpoint.
+	DefaultMainnetRPC = "https://rpc.gno.land:443"
+	// DefaultMainnetChainID is the Gno.land Mainnet chain ID.
+	DefaultMainnetChainID = "gnoland-1"
+	// DefaultMainnetWebBase is the Gno.land Mainnet gnoweb base URL.
+	DefaultMainnetWebBase = "https://gno.land"
+
+	// DefaultOnyxRPC is the public Onyx testnet (onyx-1) RPC endpoint.
+	DefaultOnyxRPC = "https://rpc.onyx.testnets.gno.land:443"
+	// DefaultOnyxChainID is the Onyx testnet chain ID.
+	DefaultOnyxChainID = "onyx-1"
+	// DefaultOnyxWebBase is the Onyx testnet gnoweb base URL.
+	DefaultOnyxWebBase = "https://onyx.testnets.gno.land"
+
+	// DefaultRPC points to Gno.land Mainnet by default.
+	DefaultRPC = DefaultMainnetRPC
+	// DefaultChainID points to Gno.land Mainnet by default.
+	DefaultChainID = DefaultMainnetChainID
+)
+
+// NetworkConfig describes the RPC, chain ID, and gnoweb URL for a Gno network.
+type NetworkConfig struct {
+	Name       string `json:"name"`
+	ChainID    string `json:"chain_id"`
+	RPCURL     string `json:"rpc_url"`
+	WebBaseURL string `json:"web_base_url"`
+}
+
+// ResolveNetwork resolves a network alias ("", "mainnet", "gnoland-1", "onyx",
+// "onyx-1") into its canonical NetworkConfig.
+func ResolveNetwork(name string) (NetworkConfig, error) {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "", NetworkMainnet, DefaultMainnetChainID:
+		return NetworkConfig{
+			Name:       NetworkMainnet,
+			ChainID:    DefaultMainnetChainID,
+			RPCURL:     DefaultMainnetRPC,
+			WebBaseURL: DefaultMainnetWebBase,
+		}, nil
+	case NetworkOnyx, DefaultOnyxChainID, "testnet":
+		return NetworkConfig{
+			Name:       NetworkOnyx,
+			ChainID:    DefaultOnyxChainID,
+			RPCURL:     DefaultOnyxRPC,
+			WebBaseURL: DefaultOnyxWebBase,
+		}, nil
+	default:
+		return NetworkConfig{}, fmt.Errorf("unsupported network %q (expected mainnet or onyx)", name)
+	}
+}
+
+// InferNetworkFromRPC infers the Gno network profile from an RPC URL or web URL.
+func InferNetworkFromRPC(rpcURL string) NetworkConfig {
+	low := strings.ToLower(strings.TrimSpace(rpcURL))
+	if strings.Contains(low, "onyx") {
+		return NetworkConfig{
+			Name:       NetworkOnyx,
+			ChainID:    DefaultOnyxChainID,
+			RPCURL:     DefaultOnyxRPC,
+			WebBaseURL: DefaultOnyxWebBase,
+		}
+	}
+	return NetworkConfig{
+		Name:       NetworkMainnet,
+		ChainID:    DefaultMainnetChainID,
+		RPCURL:     DefaultMainnetRPC,
+		WebBaseURL: DefaultMainnetWebBase,
+	}
+}
+
+// ResolveRPCAndNetwork resolves effective network metadata and RPC URL from
+// optional --network and --rpc overrides. Explicit rpcURL takes precedence over
+// the preset network RPC while preserving matched chain metadata.
+func ResolveRPCAndNetwork(network, rpcURL string) (NetworkConfig, error) {
+	cleanNet := strings.TrimSpace(network)
+	cleanRPC := strings.TrimRight(strings.TrimSpace(rpcURL), "/")
+
+	if cleanNet != "" {
+		cfg, err := ResolveNetwork(cleanNet)
+		if err != nil {
+			return NetworkConfig{}, err
+		}
+		if cleanRPC != "" {
+			cfg.RPCURL = cleanRPC
+		}
+		return cfg, nil
+	}
+
+	if cleanRPC != "" {
+		cfg := InferNetworkFromRPC(cleanRPC)
+		cfg.RPCURL = cleanRPC
+		return cfg, nil
+	}
+
+	return ResolveNetwork(NetworkMainnet)
+}
+
+// PackageWebURL returns the gnoweb URL for pkgPath on cfg (e.g.
+// https://gno.land/r/...), or "" if pkgPath is not a gno.land/... path.
+func PackageWebURL(cfg NetworkConfig, pkgPath string) string {
+	clean := strings.TrimSpace(pkgPath)
+	clean = strings.TrimPrefix(clean, "https://onyx.testnets.gno.land/")
+	clean = strings.TrimPrefix(clean, "https://gno.land/")
+	clean = strings.TrimPrefix(clean, "/")
+	if strings.HasPrefix(clean, "gno.land/") {
+		clean = strings.TrimPrefix(clean, "gno.land/")
+	} else if !strings.HasPrefix(clean, "r/") && !strings.HasPrefix(clean, "p/") {
+		return ""
+	}
+	base := strings.TrimRight(cfg.WebBaseURL, "/")
+	if base == "" {
+		base = DefaultMainnetWebBase
+	}
+	return base + "/" + clean
+}
 
 // SourceFile represents a single Gno source file within a package bundle.
 type SourceFile struct {
@@ -178,10 +297,10 @@ type RPCClient struct {
 	HTTPClient *http.Client
 }
 
-// NewRPCClient returns an RPCClient targeting rpcURL (defaults to DefaultOnyxRPC).
+// NewRPCClient returns an RPCClient targeting rpcURL (defaults to DefaultMainnetRPC).
 func NewRPCClient(rpcURL string) *RPCClient {
 	if strings.TrimSpace(rpcURL) == "" {
-		rpcURL = DefaultOnyxRPC
+		rpcURL = DefaultMainnetRPC
 	}
 	return &RPCClient{
 		RPCURL: strings.TrimRight(strings.TrimSpace(rpcURL), "/"),

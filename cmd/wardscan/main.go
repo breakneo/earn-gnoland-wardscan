@@ -55,19 +55,33 @@ func main() {
 }
 
 func printUsage() {
-	fmt.Println(`WardScan — Deterministic Security Static Analyzer for Gno.land (v1.0 RC0)
+	fmt.Println(`WardScan — Deterministic Security Static Analyzer for Gno.land (v1.0)
 
 Usage:
   wardscan scan   [flags] <local-path | gno.land/r/...>   Scan local or live on-chain Gno code
   wardscan serve  [flags]                                  Launch embedded interactive web workbench
   wardscan mcp    [flags]                                  Run stdio JSON-RPC 2.0 MCP server
   wardscan rules  [--json]                                 List all 12 deterministic security rules
-  wardscan attest [flags] <local-path | gno.land/r/...>    Scan & emit SubmitReport attestation command`)
+  wardscan attest [flags] <local-path | gno.land/r/...>    Scan & emit SubmitReport attestation command
+
+Networks:
+  --network mainnet   Gno.land Mainnet (gnoland-1, https://rpc.gno.land:443) [default]
+  --network onyx      Onyx Testnet (onyx-1, https://rpc.onyx.testnets.gno.land:443)`)
+}
+
+func resolveTargetNetwork(target, network, rpcURL string) (fetcher.NetworkConfig, error) {
+	if strings.TrimSpace(network) == "" && strings.TrimSpace(rpcURL) == "" {
+		if strings.HasPrefix(strings.TrimSpace(target), "https://onyx.testnets.gno.land/") {
+			return fetcher.ResolveNetwork(fetcher.NetworkOnyx)
+		}
+	}
+	return fetcher.ResolveRPCAndNetwork(network, rpcURL)
 }
 
 func runScan(args []string) error {
 	fs := flag.NewFlagSet("scan", flag.ContinueOnError)
-	rpcURL := fs.String("rpc", "", "Gno.land RPC endpoint for on-chain scanning (default: Onyx testnet when scanning gno.land/...)")
+	network := fs.String("network", "", "Target Gno.land network: mainnet (default, gnoland-1) or onyx (onyx-1)")
+	rpcURL := fs.String("rpc", "", "Custom Gno.land RPC endpoint (overrides --network preset; default: https://rpc.gno.land:443)")
 	format := fs.String("format", "text", "Output format: text, markdown, json, sarif")
 	failOn := fs.String("fail-on", "none", "Exit non-zero when findings at or above severity exist: critical, high, medium, low, none")
 	noColor := fs.Bool("no-color", false, "Disable ANSI color in text output")
@@ -79,7 +93,7 @@ func runScan(args []string) error {
 	}
 	target := fs.Arg(0)
 
-	bundle, err := loadBundle(target, *rpcURL)
+	bundle, err := loadBundle(target, *network, *rpcURL)
 	if err != nil {
 		return err
 	}
@@ -115,13 +129,21 @@ func runScan(args []string) error {
 func runServe(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	addr := fs.String("addr", "127.0.0.1:8090", "HTTP listen address")
-	rpcURL := fs.String("rpc", fetcher.DefaultOnyxRPC, "Default Gno.land RPC endpoint")
+	network := fs.String("network", "", "Default Gno.land network: mainnet (default, gnoland-1) or onyx (onyx-1)")
+	rpcURL := fs.String("rpc", "", "Custom default Gno.land RPC endpoint (overrides --network preset)")
 	registry := fs.String("registry", report.DefaultRegistryPath, "Default on-chain WardScan registry path")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	srv := web.NewServer(*rpcURL, *registry)
-	fmt.Printf("WardScan workbench listening on http://%s (default RPC: %s)\n", *addr, srv.DefaultRPC)
+	cfg, err := fetcher.ResolveRPCAndNetwork(*network, *rpcURL)
+	if err != nil {
+		return err
+	}
+	srv := web.NewServer(cfg.RPCURL, *registry)
+	srv.DefaultNetwork = cfg.Name
+	srv.DefaultChainID = cfg.ChainID
+	srv.DefaultWebBase = cfg.WebBaseURL
+	fmt.Printf("WardScan workbench listening on http://%s (default network: %s [%s], RPC: %s)\n", *addr, srv.DefaultNetwork, srv.DefaultChainID, srv.DefaultRPC)
 	httpServer := &http.Server{
 		Addr:              *addr,
 		Handler:           srv.Handler(),
@@ -132,12 +154,18 @@ func runServe(args []string) error {
 
 func runMCP(args []string) error {
 	fs := flag.NewFlagSet("mcp", flag.ContinueOnError)
-	rpcURL := fs.String("rpc", fetcher.DefaultOnyxRPC, "Default Gno.land RPC endpoint")
+	network := fs.String("network", "", "Default Gno.land network: mainnet (default, gnoland-1) or onyx (onyx-1)")
+	rpcURL := fs.String("rpc", "", "Custom default Gno.land RPC endpoint (overrides --network preset)")
 	registry := fs.String("registry", report.DefaultRegistryPath, "Default on-chain WardScan registry path")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	srv := mcp.NewServer(*rpcURL, *registry)
+	cfg, err := fetcher.ResolveRPCAndNetwork(*network, *rpcURL)
+	if err != nil {
+		return err
+	}
+	srv := mcp.NewServer(cfg.RPCURL, *registry)
+	srv.DefaultNetwork = cfg.Name
 	return srv.Serve(context.Background(), os.Stdin, os.Stdout)
 }
 
@@ -162,9 +190,10 @@ func runRules(args []string) error {
 
 func runAttest(args []string) error {
 	fs := flag.NewFlagSet("attest", flag.ContinueOnError)
-	rpcURL := fs.String("rpc", fetcher.DefaultOnyxRPC, "Gno.land RPC endpoint")
+	network := fs.String("network", "", "Target Gno.land network: mainnet (default, gnoland-1) or onyx (onyx-1)")
+	rpcURL := fs.String("rpc", "", "Custom Gno.land RPC endpoint (overrides --network preset)")
 	registry := fs.String("registry", report.DefaultRegistryPath, "On-chain WardScan registry realm path")
-	chainID := fs.String("chain-id", "onyx-1", "Target Gno chain ID")
+	chainID := fs.String("chain-id", "", "Target Gno chain ID (defaults to gnoland-1 for mainnet or onyx-1 for onyx)")
 	keyName := fs.String("key", "wardscan", "gnokey key name")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -173,26 +202,44 @@ func runAttest(args []string) error {
 		return fmt.Errorf("expected exactly 1 target (local path or gno.land/... package path)")
 	}
 	target := fs.Arg(0)
-	bundle, err := loadBundle(target, *rpcURL)
+	cfg, err := resolveTargetNetwork(target, *network, *rpcURL)
+	if err != nil {
+		return err
+	}
+	effectiveChainID := strings.TrimSpace(*chainID)
+	if effectiveChainID == "" {
+		effectiveChainID = cfg.ChainID
+	}
+
+	bundle, err := loadBundle(target, *network, *rpcURL)
 	if err != nil {
 		return err
 	}
 	res := analyzer.AnalyzeBundle(bundle)
-	fmt.Printf("# Target: %s | Score: %d/100 (%s) | SHA-256: %s\n", res.PkgPath, res.Score, res.Grade, res.SourceSHA256)
-	fmt.Println(report.BuildAttestCommand(res, *registry, *chainID, *rpcURL, *keyName))
+	fmt.Printf("# Target: %s | Network: %s (%s) | Score: %d/100 (%s) | SHA-256: %s\n", res.PkgPath, cfg.Name, effectiveChainID, res.Score, res.Grade, res.SourceSHA256)
+	fmt.Println(report.BuildAttestCommand(res, *registry, effectiveChainID, cfg.RPCURL, *keyName))
 	return nil
 }
 
-func loadBundle(target, rpcURL string) (*fetcher.SourceBundle, error) {
+func loadBundle(target, network, rpcURL string) (*fetcher.SourceBundle, error) {
 	isChain := strings.HasPrefix(target, "gno.land/") ||
 		strings.HasPrefix(target, "https://onyx.testnets.gno.land/") ||
 		strings.HasPrefix(target, "https://gno.land/") ||
 		strings.HasPrefix(target, "/r/") ||
 		strings.HasPrefix(target, "/p/")
-	if isChain || strings.TrimSpace(rpcURL) != "" && !pathExists(target) {
+	if isChain || (strings.TrimSpace(rpcURL) != "" && !pathExists(target)) {
+		cfg, err := resolveTargetNetwork(target, network, rpcURL)
+		if err != nil {
+			return nil, err
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		return fetcher.LoadFromRPC(ctx, rpcURL, target)
+		return fetcher.LoadFromRPC(ctx, cfg.RPCURL, target)
+	}
+	if strings.TrimSpace(network) != "" {
+		if _, err := fetcher.ResolveNetwork(network); err != nil {
+			return nil, err
+		}
 	}
 	return fetcher.LoadLocal(target)
 }

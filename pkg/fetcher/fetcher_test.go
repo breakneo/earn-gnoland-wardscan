@@ -92,3 +92,57 @@ func TestLoadFromRPCMockServer(t *testing.T) {
 		t.Fatalf("invalid sha256: %q", bundle.SourceSHA256)
 	}
 }
+
+func TestDualNetworkResolution(t *testing.T) {
+	// Default resolves to Gno.land Mainnet.
+	defCfg, err := ResolveNetwork("")
+	if err != nil {
+		t.Fatalf("ResolveNetwork empty: %v", err)
+	}
+	if defCfg.Name != NetworkMainnet || defCfg.ChainID != DefaultMainnetChainID || defCfg.RPCURL != DefaultMainnetRPC || defCfg.WebBaseURL != DefaultMainnetWebBase {
+		t.Fatalf("unexpected default mainnet config: %+v", defCfg)
+	}
+
+	// Explicit mainnet and onyx aliases.
+	for _, alias := range []string{"mainnet", "MAINNET", "gnoland-1"} {
+		cfg, err := ResolveNetwork(alias)
+		if err != nil || cfg.ChainID != "gnoland-1" || cfg.RPCURL != "https://rpc.gno.land:443" {
+			t.Fatalf("ResolveNetwork(%q) = %+v, %v", alias, cfg, err)
+		}
+	}
+	for _, alias := range []string{"onyx", "ONYX", "onyx-1", "testnet"} {
+		cfg, err := ResolveNetwork(alias)
+		if err != nil || cfg.ChainID != "onyx-1" || cfg.RPCURL != "https://rpc.onyx.testnets.gno.land:443" {
+			t.Fatalf("ResolveNetwork(%q) = %+v, %v", alias, cfg, err)
+		}
+	}
+
+	// Invalid network returns an error.
+	if _, err := ResolveNetwork("unknown-net"); err == nil {
+		t.Fatal("expected error for unknown network")
+	}
+
+	// Custom RPC overrides preset RPC while inferring or respecting network.
+	onyxInferred, err := ResolveRPCAndNetwork("", "https://rpc.onyx.testnets.gno.land:443/")
+	if err != nil || onyxInferred.Name != NetworkOnyx || onyxInferred.ChainID != "onyx-1" || onyxInferred.RPCURL != "https://rpc.onyx.testnets.gno.land:443" {
+		t.Fatalf("unexpected inferred onyx config: %+v, %v", onyxInferred, err)
+	}
+	customRPC, err := ResolveRPCAndNetwork("mainnet", "http://127.0.0.1:26657/")
+	if err != nil || customRPC.Name != NetworkMainnet || customRPC.ChainID != "gnoland-1" || customRPC.RPCURL != "http://127.0.0.1:26657" {
+		t.Fatalf("unexpected custom rpc config: %+v, %v", customRPC, err)
+	}
+
+	// Default RPC client targets mainnet.
+	if got := NewRPCClient("").RPCURL; got != DefaultMainnetRPC {
+		t.Fatalf("NewRPCClient(\"\").RPCURL = %q, want %q", got, DefaultMainnetRPC)
+	}
+
+	// PackageWebURL builds network-specific gnoweb URLs.
+	if got := PackageWebURL(defCfg, "gno.land/r/demo/profile"); got != "https://gno.land/r/demo/profile" {
+		t.Fatalf("unexpected mainnet web url: %q", got)
+	}
+	onyxCfg, _ := ResolveNetwork(NetworkOnyx)
+	if got := PackageWebURL(onyxCfg, "gno.land/r/demo/profile"); got != "https://onyx.testnets.gno.land/r/demo/profile" {
+		t.Fatalf("unexpected onyx web url: %q", got)
+	}
+}
