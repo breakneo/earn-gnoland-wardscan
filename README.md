@@ -1,27 +1,21 @@
 # WardScan
 
-> **Deterministic Gno 1.0 Security Static Analyzer, Zero-Dependency Guard Library & On-Chain Audit Registry — Live on Gno.land Mainnet (`gnoland-1`) & Onyx Testnet (`onyx-1`).**
-
-Built for the **Gno.land Gnome Tavern Hackathon** (Core Team Review Finalist).
-
-[![CI](https://github.com/breakneo/earn-gnoland-wardscan/actions/workflows/ci.yml/badge.svg)](https://github.com/breakneo/earn-gnoland-wardscan/actions/workflows/ci.yml)
+[![Live Rule Explorer](https://img.shields.io/badge/Live_Explorer-wardscan.breakneo.cv-0f3d99?style=flat-square)](https://wardscan.breakneo.cv)
 [![Mainnet Live Registry](https://img.shields.io/badge/Gno.land_Mainnet-Live_Registry-10b981?style=flat-square)](https://gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan)
 [![Self-Audit](https://img.shields.io/badge/Mainnet_Self--Audit-100%2F100_A%2B-0284c7?style=flat-square)](https://gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan:report/1)
-[![Onyx Testnet](https://img.shields.io/badge/Onyx_Testnet-Live_Mirror-6366f1?style=flat-square)](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan)
+[![Demo Video](https://img.shields.io/badge/Demo-YouTube_3m16s-dc2626?style=flat-square)](https://youtu.be/Evd7LyLc_cQ)
+[![CI](https://github.com/breakneo/earn-gnoland-wardscan/actions/workflows/ci.yml/badge.svg)](https://github.com/breakneo/earn-gnoland-wardscan/actions/workflows/ci.yml)
 [![Rules](https://img.shields.io/badge/AST_Rules-12_Deterministic-0f172a?style=flat-square)](#12-deterministic-security-rules)
 
-- **Mainnet Deployment Link**: [https://gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan](https://gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan)
-- **Mainnet Realm Path**: `gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan`
-- **Mainnet Guard Package**: [https://gno.land/p/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardguard](https://gno.land/p/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardguard)
-- **Onyx Testnet Mirror**: [https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan)
-- **Repository**: [https://github.com/breakneo/earn-gnoland-wardscan](https://github.com/breakneo/earn-gnoland-wardscan)
-- **Hackathon Docs**: [DoraHacks Submission Pack](docs/DORAHACKS_SUBMISSION.md) · [Demo Script](docs/DEMO_SCRIPT.md) · [Demo Captions (SRT)](docs/wardscan-demo.srt) · [Proof of Work](docs/SUPERTEAM_POW.md)
+> **Interactive Rule & Audit Explorer**: **[https://wardscan.breakneo.cv](https://wardscan.breakneo.cv)** · **Gno.land Mainnet Registry (`gnoland-1`)**: [gno.land/r/.../wardscan](https://gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan) · **Mainnet Guard Library**: [gno.land/p/.../wardguard](https://gno.land/p/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardguard) · **3m Demo**: [youtu.be/Evd7LyLc_cQ](https://youtu.be/Evd7LyLc_cQ)
+
+**WardScan** is a zero-dependency Go AST security static analyzer (12 deterministic rules), pure Gno 1.0 guard library, SARIF 2.1.0 CI gate, stdio MCP server, and SHA-256-bound on-chain audit registry — deployed permanently on **Gno.land Mainnet (`gnoland-1`)** with a mirror on **Onyx Testnet (`onyx-1`)**.
 
 ---
 
 ## Live Deployments & On-Chain Attestations on Gno.land Mainnet (`gnoland-1`)
 
-Deployed with the same verified hackathon key (`g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa`) on **Gno.land Mainnet (`gnoland-1`, RPC `https://rpc.gno.land:443`)**. Seven live Mainnet packages — including WardScan itself, `wardguard`, vulnerable benchmark realms, and three real Mainnet ecosystem/core realms (`r/demo/profile`, `r/demo/defi/grc20factory`, `r/gnoland/wugnot`) — are live-scanned via Mainnet `vm/qfile` and cryptographically attested on-chain:
+Deployed on **Gno.land Mainnet (`gnoland-1`, RPC `https://rpc.gno.land:443`)** (`g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa`). Seven live Mainnet packages — including WardScan itself, `wardguard`, vulnerable benchmark realms, and three real Mainnet ecosystem/core realms (`r/demo/profile`, `r/demo/defi/grc20factory`, `r/gnoland/wugnot`) — are live-scanned via Mainnet `vm/qfile` and cryptographically attested on-chain with 8 dynamic SVG security badges:
 
 | Report | Target Package / Realm | Live Mainnet URL | Mainnet Scan Score | Mainnet `SubmitReport` Tx Hash |
 | --- | --- | --- | --- | --- |
@@ -34,24 +28,6 @@ Deployed with the same verified hackathon key (`g18dvczwev9j3dv650rpkqyuw6gtpxzk
 | **[#7](https://gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan:report/7)** | **Mainnet Core: `r/gnoland/wugnot`** | [r/gnoland/wugnot](https://gno.land/r/gnoland/wugnot) | **0/100 (Grade F)** · `WS-001, WS-002, WS-012` | `8a442721081e520b999fd181abdf8406d142a1e75f710c44b4b93b95774bf6e9` |
 
 > **Note on `wardbench/unsafe_escape` & `wardbench/render_xss`**: Both intentionally vulnerable realms were also submitted on Mainnet (`heights 2232082` & `2232085`, Txs `741b94f6...` & `0cf0e45d...`) and remain parked (`inert`) under Mainnet's automated `gpao` safety approver because they intentionally include `chain/runtime/unsafe` + unguarded `SendCoins` drain and raw `Render(path)` XSS. All four adversarial benchmarks are live on Onyx Testnet (`onyx-1`) below, while `r/gnoland/wugnot` demonstrates live `WS-001` (`chain/runtime/unsafe`) detection directly on Mainnet.
-
-### Quick Mainnet Verification (Zero Setup)
-```bash
-go build -o bin/wardscan ./cmd/wardscan
-
-# 1. Self-audit live WardScan on Gno.land Mainnet (default --network mainnet) -> 100/100 (Grade A+)
-./bin/wardscan scan --rpc https://rpc.gno.land:443 \
-  gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan
-
-# 2. Scan real Mainnet production realms (default points to Mainnet https://rpc.gno.land:443)
-./bin/wardscan scan gno.land/r/demo/profile
-./bin/wardscan scan gno.land/r/demo/defi/grc20factory
-
-# 3. Verify on-chain SHA-256 attestation directly against Mainnet state
-gnokey query -remote https://rpc.gno.land:443 \
-  -data 'gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan.VerifySourceHash("gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan","dd3446096dcf1d639b00a84656f822020109a93fdb0c5290691a5361fc3307d4")' \
-  vm/qeval
-```
 
 ---
 
@@ -68,7 +44,7 @@ Gno.land v1.0 introduces an explicit capability-based security model (`cur realm
 
 ## Architecture
 
-```
+```text
 ┌──────────────────────────────────────────────────────────────────────┐
 │                       WardScan Go Binary (Zero External Deps)        │
 │  ┌──────────────┐  ┌──────────────────┐  ┌────────────────────────┐ │
@@ -111,58 +87,30 @@ Zero external Go dependencies (pure Go 1.24 stdlib `go/parser` + `go/ast` + `go/
 
 ## Quickstart
 
-### Build
 ```bash
 go build -o bin/wardscan ./cmd/wardscan
-```
 
-### 1. Scan Any Live Realm on Mainnet or Onyx (`vm/qfile`)
-```bash
-# Default targets Gno.land Mainnet (gnoland-1, https://rpc.gno.land:443)
+# 1. Self-audit live WardScan on Gno.land Mainnet (default --network mainnet) -> 100/100 (Grade A+)
 ./bin/wardscan scan gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan
 
-# Switch to Onyx Testnet (onyx-1) with --network onyx
-./bin/wardscan scan --network onyx \
-  gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/unsafe_escape
+# 2. Scan real Mainnet production realms
+./bin/wardscan scan gno.land/r/demo/profile
+./bin/wardscan scan gno.land/r/demo/defi/grc20factory
 
-# Generate a network-matched SubmitReport command (Mainnet by default, or --network onyx)
-./bin/wardscan attest gno.land/r/demo/profile
-./bin/wardscan attest --network onyx gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan
-
-# Emit SARIF 2.1.0 for GitHub Code Scanning / CI gating
+# 3. Emit SARIF 2.1.0 for GitHub Code Scanning / CI gating
 ./bin/wardscan scan --format sarif --fail-on high contracts/r/wardbench/impersonate
-```
 
-### 2. Launch the Interactive Dual-Network Web Workbench
-```bash
+# 4. Launch embedded Dual-Network Web Workbench or stdio MCP server
 ./bin/wardscan serve --addr 127.0.0.1:8090
-```
-Open `http://127.0.0.1:8090` to toggle between **Mainnet (`gnoland-1`)** and **Onyx Testnet (`onyx-1`)**, click live presets (`wardscan`, `wardguard`, `wardbench/*`, `r/demo/profile`, `r/demo/defi/grc20factory`, `r/gnoland/wugnot`), inspect line-highlighted source findings, open contracts directly on `gno.land` / `onyx.testnets.gno.land`, preview dynamic SVG badges, and copy the network-matched `SubmitReport` command.
-
-### 3. Run as an MCP Server (Complementary to `gnomcp`)
-```bash
 ./bin/wardscan mcp
 ```
-Exposes four stdio JSON-RPC 2.0 tools (supporting `network: "mainnet" | "onyx"`, defaulting to `"mainnet"`):
-- `wardscan_scan_local` — scan local package/realm directories
-- `wardscan_scan_chain` — live Mainnet/Onyx RPC `vm/qfile` scan + canonical SHA-256
-- `wardscan_explain_rule` — detailed threat class, CWE & remediation for `WS-001`..`WS-012`
-- `wardscan_build_attest_tx` — generate structured `SubmitReport` args & network-matched `gnokey` command
 
----
-
-## Onyx Testnet (`onyx-1`) Mirror Deployments
-
-All six Gno packages/realms also remain live on Onyx Testnet (`onyx-1`, RPC `https://rpc.onyx.testnets.gno.land:443`):
-
-| Component | Live Onyx URL | Live Scan Result | Report |
-| --- | --- | --- | --- |
-| **WardScan Registry** | [r/.../wardscan](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan) | **100/100 (Grade A+)** · 0 findings | [Report #1](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan:report/1) |
-| **WardGuard Library** | [p/.../wardguard](https://onyx.testnets.gno.land/p/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardguard) | **100/100 (Grade A+)** · 0 findings | Pure guard pkg |
-| **Bench: `impersonate`** | [r/.../wardbench/impersonate](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/impersonate) | **0/100 (Grade F)** · `WS-002, WS-003, WS-005, WS-011, WS-012` | [Report #2](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan:report/2) |
-| **Bench: `unsafe_escape`** | [r/.../wardbench/unsafe_escape](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/unsafe_escape) | **0/100 (Grade F)** · `WS-001, WS-004, WS-008, WS-011, WS-012` | [Report #3](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan:report/3) |
-| **Bench: `render_xss`** | [r/.../wardbench/render_xss](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/render_xss) | **54/100 (Grade C)** · `WS-007, WS-010, WS-011` | [Report #4](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan:report/4) |
-| **Bench: `open_iface`** | [r/.../wardbench/open_iface](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/open_iface) | **0/100 (Grade F)** · `WS-004, WS-005, WS-006, WS-008, WS-009, WS-010, WS-011, WS-012` | [Report #5](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan:report/5) |
+Verify on-chain SHA-256 attestation directly against Mainnet state:
+```bash
+gnokey query -remote https://rpc.gno.land:443 \
+  -data 'gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan.VerifySourceHash("gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan","dd3446096dcf1d639b00a84656f822020109a93fdb0c5290691a5361fc3307d4")' \
+  vm/qeval
+```
 
 ---
 
@@ -188,12 +136,22 @@ All six Gno packages/realms also remain live on Onyx Testnet (`onyx-1`, RPC `htt
 ## Running All Tests
 
 ```bash
-# Go vet, unit & integration tests (all 6 packages)
 go vet ./...
 go test -v -count=1 ./...
-
-# Pure Gno contract tests (requires GNOROOT pointing to Gno v1.8.1 stdlibs)
 (cd contracts && gno test -v ./p/wardguard ./r/wardscan)
 ```
 
-See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for a 3-minute end-to-end hackathon walkthrough script.
+---
+
+<details>
+<summary><strong>Onyx Testnet Mirror, Mainnet Paths & Hackathon Attribution</strong></summary>
+
+- **Gno.land Gnome Tavern Hackathon (Core Team Review Finalist)** — [DoraHacks Build #53562](https://dorahacks.io/build/53562)
+- **Demo Video (3m16s)**: https://youtu.be/Evd7LyLc_cQ
+- **Interactive Rule & Audit Explorer**: https://wardscan.breakneo.cv
+- **Mainnet Realm Path**: `gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan` ([Live Mainnet](https://gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan))
+- **Mainnet Guard Path**: `gno.land/p/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardguard` ([Live Mainnet](https://gno.land/p/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardguard))
+- **Onyx Testnet (`onyx-1`) Mirror**: [r/.../wardscan](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardscan) · [p/.../wardguard](https://onyx.testnets.gno.land/p/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardguard) · [impersonate](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/impersonate) · [unsafe_escape](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/unsafe_escape) · [render_xss](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/render_xss) · [open_iface](https://onyx.testnets.gno.land/r/g18dvczwev9j3dv650rpkqyuw6gtpxzkxks0zhxa/wardbench/open_iface)
+- **Submission Docs**: [DoraHacks Submission Pack](docs/DORAHACKS_SUBMISSION.md) · [Demo Script](docs/DEMO_SCRIPT.md) · [Demo Captions (SRT)](docs/wardscan-demo.srt) · [Proof of Work](docs/SUPERTEAM_POW.md)
+
+</details>
